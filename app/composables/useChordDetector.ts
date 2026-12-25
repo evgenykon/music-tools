@@ -288,6 +288,88 @@ export function detectChord(strings: (number | null)[], tuning: number[]): Chord
   }
 }
 
+/** Chord recognised from a set of pitch classes (e.g. notes found in a spectrum selection). */
+export interface PitchClassChord {
+  /** Display name, e.g. `Am7/E`. */
+  name: string
+  root: string | null
+  quality: string | null
+  bass: string | null
+  exact: boolean
+  unknown: boolean
+  tones: ChordTone[]
+}
+
+/**
+ * Detects a chord name from pitch classes ordered from the strongest one.
+ * `bassPitchClass` is the lowest sounding note; when omitted the first
+ * (strongest) pitch class is treated as the bass.
+ */
+export function detectChordFromPitchClasses(
+  pitchClasses: number[],
+  bassPitchClass?: number | null,
+): PitchClassChord | null {
+  const unique = [...new Set(pitchClasses.map(normalize))]
+  if (unique.length === 0) return null
+  const bassPc = normalize(bassPitchClass ?? unique[0]!)
+  const bassRaw = NOTE_NAMES[bassPc]!
+
+  if (unique.length === 1) {
+    return {
+      name: bassRaw,
+      root: bassRaw,
+      quality: '',
+      bass: bassRaw,
+      exact: false,
+      unknown: false,
+      tones: [{ name: bassRaw, degree: '1' }],
+    }
+  }
+
+  const candidates: Candidate[] = []
+  for (let root = 0; root < 12; root += 1) {
+    CHORD_TEMPLATES.forEach((template, priority) => {
+      const score = scoreCandidate(root, template, unique, bassPc, priority)
+      if (score !== null) candidates.push({ root, template, score })
+    })
+  }
+  candidates.sort((a, b) => b.score - a.score)
+  const best = candidates[0]
+
+  if (!best || best.score < 250) {
+    return {
+      name: 'Неизвестный аккорд',
+      root: null,
+      quality: null,
+      bass: bassRaw,
+      exact: false,
+      unknown: true,
+      tones: unique.map((pc) => ({ name: NOTE_NAMES[pc]!, degree: null })),
+    }
+  }
+
+  const rootName = NOTE_NAMES[best.root]!
+  const bassInterval = normalize(bassPc - best.root)
+  const bassInChord = best.template.intervals.some((interval) => normalize(best.root + interval) === bassPc)
+  const isInversion = bassPc !== best.root && bassInChord
+  const exact = unique.length === best.template.intervals.length
+    && unique.every((pc) => best.template.intervals.some((interval) => normalize(best.root + interval) === pc))
+  const tones: ChordTone[] = unique.map((pc) => {
+    const interval = normalize(pc - best.root)
+    return { name: spellTone(best.root, interval), degree: INTERVAL_DEGREES[interval] ?? null }
+  })
+
+  return {
+    name: `${rootName}${best.template.suffix}${isInversion ? `/${spellTone(best.root, bassInterval)}` : ''}`,
+    root: rootName,
+    quality: best.template.suffix,
+    bass: spellTone(best.root, bassInterval),
+    exact,
+    unknown: false,
+    tones,
+  }
+}
+
 export function useChordDetector() {
   return {
     NOTE_NAMES,

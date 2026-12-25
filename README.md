@@ -28,6 +28,17 @@ An interactive circle of fifths — a tool for exploring harmony, building chord
   tab editor (up to 8 notes). Multiple pages, autosave to localStorage, JSON export/import and printing
   ([`/notebook`](https://evgenykon.github.io/music-tools/notebook))
 
+- **Frequency analyzer:** load a WAV/MP3/OGG/FLAC/M4A file and see its spectrogram on a blue–teal–green–yellow
+  palette; the left ruler is a log-frequency scale with every semitone's note name and octave (C4, A4 440 Hz …)
+  plus frequency values, the bottom ruler shows time. Drag on the spectrogram to select a time × frequency zone
+  and press «Определить по выделению»: the tool finds the dominant peaks inside the zone, shows each peak's
+  frequency, nearest note, deviation in cents and level, tells overtones apart from fundamentals, and names the
+  chord from the notes it found (with a «Прослушать ноты» preview). Cleanup tools stay for making notes more
+  audible: capture a noise profile and apply spectral de-noise (reduction, sensitivity, smoothing), delete or
+  silence a selected region (spectral repair), remove clicks (de-click with adjustable threshold), high-/low-pass
+  filter, normalize/gain, trim silence, playback with «Слушать оригинал» A/B, undo/redo and 16-bit WAV export —
+  all in the browser ([`/analyzer`](https://evgenykon.github.io/music-tools/analyzer))
+
 - **Practice check:** open a GTP/MusicXML file, record yourself playing along — 4 count-in clicks,
   then the score and the microphone start together. The take is drawn under the note lanes on one
   shared horizontal timeline (one lane per track, tracks can be hidden or muted) and grows live while
@@ -45,7 +56,7 @@ An interactive circle of fifths — a tool for exploring harmony, building chord
 make build    # build Docker image
 make dev      # start dev server at http://localhost:3000
 make down     # stop the server
-make test     # run chord/tree/notebook/record checks inside the container
+make test     # run chord/tree/notebook/record/spectrum checks inside the container
 ```
 
 ## Stack
