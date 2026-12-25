@@ -9,6 +9,7 @@ const tabs = [
   { to: '/notebook', label: 'Блокнот' },
   { to: '/player', label: 'GTP player' },
   { to: '/record', label: 'Проверка' },
+  { to: '/analyzer', label: 'Анализатор частот' },
 ]
 
 /** Exact match: "/" must not stay active on subpages. */
