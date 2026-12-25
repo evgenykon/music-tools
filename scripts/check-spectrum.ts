@@ -280,6 +280,15 @@ function makeChord(freqs: number[], seconds: number, sampleRate: number): Float3
     soloResult.partials.filter((partial) => !partial.overtone).map((partial) => partial.note).join(', '),
   )
 
+  // Короткое выделение (0.2 с) — окно FFT должно ужаться под него, иначе появляются лишние ноты.
+  const short = analyzeSelection([signal], sr, { startSample: Math.round(0.2 * sr), endSample: Math.round(0.4 * sr), lowHz: 80, highHz: 1500 })
+  const shortFundamentals = short.partials.filter((partial) => !partial.overtone).map((partial) => partial.note)
+  check(
+    'analyze: короткое выделение даёт те же три ноты',
+    shortFundamentals.length === 3 && ['A3', 'C#4', 'E4'].every((note) => shortFundamentals.includes(note)),
+    shortFundamentals.join(', '),
+  )
+
   const chord = detectChordFromPitchClasses(result.pitchClasses, result.bassPitchClass)
   check('chord: по спектру определяется A', chord?.name === 'A', `${chord?.name ?? '—'} (${chord?.tones.map((tone) => tone.name).join(' ') ?? ''})`)
 
