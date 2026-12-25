@@ -69,4 +69,8 @@ jobs:
             git log --no-merges --pretty=format:'- %s (`%h`)' "$range" | head -n 60
           } > notes.md
           if [ -n "$previous" ]; then echo "previous tag: $previous"; else echo "no previous tag"; fi
+          if gh release view "$tag" >/dev/null 2>&1 || git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "release $tag already exists — skipping"
+            exit 0
+          fi
           gh release create "$tag" --title "$tag" --notes-file notes.md --target "$GITHUB_SHA"
