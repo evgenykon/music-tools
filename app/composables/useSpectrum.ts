@@ -949,7 +949,9 @@ export function analyzeSelection(
   const lowHz = Math.max(1, Math.min(nyquist, region.lowHz))
   const highHz = Math.max(lowHz, Math.min(nyquist, region.highHz))
 
-  const frameSize = sampleRate <= 24000 ? 8192 : 16384
+  // The FFT window must fit inside the selection: zero-padding a short zone up to
+  // 16384 points smears the spectrum and invents notes around every peak.
+  const frameSize = [16384, 8192, 4096, 2048, 1024].find((size) => size <= width) ?? 1024
   const binHz = sampleRate / frameSize
   const bins = frameSize / 2 + 1
   const window = hann(frameSize)
