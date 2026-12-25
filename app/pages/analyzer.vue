@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { encodeWav } from '~/composables/useWaveform'
 import {
   biquadFilter,
@@ -481,7 +481,30 @@ function formatHz(freq: number): string {
   return `${Math.round(freq)} Гц`
 }
 
+// ---- keyboard -------------------------------------------------------------------
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) return false
+  const tag = el.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.code !== 'Space' || event.repeat) return
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  if (isTypingTarget(event.target)) return
+  // A focused button would be activated by Space itself — the transport wins.
+  event.preventDefault()
+  if (loaded.value) togglePlay()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+})
+
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
   stopPlayback()
   if (audioCtx) {
     void audioCtx.close()
@@ -556,6 +579,7 @@ void dbToGain
           :duration="duration"
           :selection="selection"
           :playhead="playhead"
+          :playing="playing"
           @update:selection="selection = $event"
           @seek="onSeek"
         />
@@ -569,7 +593,7 @@ void dbToGain
             <input v-model="compareOriginal" type="checkbox" @change="onCompareChange" />
             Слушать оригинал
           </label>
-          <span class="hint">Клик — курсор, протяжка — выделение</span>
+          <span class="hint">Клик — курсор, протяжка — выделение · Пробел — слушать/стоп · колесо — зум во времени (курсор в центр) · Shift + колесо — по частоте · кнопки «−/+» — зум вокруг курсора · полоса внизу — прокрутка</span>
           <span class="spacer" />
           <button type="button" class="btn" :disabled="!canUndo || busy" @click="undo">↶ Отменить</button>
           <button type="button" class="btn" :disabled="!canRedo || busy" @click="redo">↷ Вернуть</button>
